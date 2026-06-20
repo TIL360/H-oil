@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="../assets/css/bootstrap.min.css" rel="stylesheet">
+    <title>Document</title>
+</head>
+<body>
+    <nav class="navbar navbar-light bg-white border-bottom border-secondary border-opacity-25 px-4 py-3 shadow-sm">
+        <a href="./dashboard.html" class="btn btn-outline-dark btn-sm d-inline-flex align-items-center gap-2 rounded-2 fw-medium">
+            ← Back to Dashboard
+        </a>
+        <a href="./customer.html" class="btn btn-outline-dark btn-sm d-inline-flex align-items-center gap-2 rounded-2 fw-medium">
+            + Add Customer
+        </a>
+    </nav>
+
+    <div class="container mt-4">
+        <!-- Search Bar Section -->
+        <div class="row mb-3">
+            <div class="col-md-6">
+                <input type="text" id="searchInput" class="form-control" placeholder="Search by name or vehicle number...">
+            </div>
+        </div>
+
+        <table class="table table-bordered table-hover table-striped">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Vehicle</th>
+                    <th>Mobile</th>
+                    <th>Log Date</th>
+                    <th>Reading</th>
+                    <th>Next Date</th>
+                    <th>Next Reading</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody id="tabledata">
+                <!-- Rows injected dynamically via JS -->
+            </tbody>
+        </table>
+    </div>
+
+<script>
+document.addEventListener("DOMContentLoaded", initPage);
+
+// Global state to store customers so we can filter them locally without re-fetching
+let allCustomers = [];
+
+function initPage() {
+    loadCustomers();
+    
+    // Attach listener to search bar for real-time filtering
+    document.getElementById("searchInput").addEventListener("input", filterCustomers);
+}
+
+async function loadCustomers() {
+    const tableBody = document.getElementById("tabledata");
+    if (!tableBody) return;
+
+    try {
+        // Fetch raw data from backend API
+        allCustomers = await window.authAPI.getCustomers();
+        console.log(allCustomers);
+        
+        // Render the initial full list
+        renderTable(allCustomers);
+
+    } catch (error) {
+        console.error("Fetch Error:", error);
+        renderErrorRow();
+    }
+}
+
+// Function to handle layout rendering
+function renderTable(customerArray) {
+    const tableBody = document.getElementById("tabledata");
+    
+    if (!customerArray || customerArray.length === 0) {
+        tableBody.innerHTML = `
+            <tr>
+                <td colspan="8" class="text-center text-muted">No matching customer records found</td>
+            </tr>
+        `;
+        return;
+    }
+
+    tableBody.innerHTML = customerArray.map(data => `
+        <tr>
+            <td>${data.name}</td>
+            <td>${data.vno}</td>
+            <td>${data.mobile}</td>
+            <td>${data.logdate}</td>
+            <td>${data.reading}</td>
+            <td>${data.nextdate}</td>
+            <td>${data.nextreading}</td>
+            <td>
+                <div class="d-flex gap-2">
+                    <button class="btn btn-sm btn-primary" onclick="editCustomer(${data.id})">Edit</button>
+                    <button class="btn btn-sm btn-danger" onclick="deleteCustomer(${data.id})">Del</button>
+                </div>
+            </td>
+        </tr>
+    `).join('');
+}
+
+// Client-side instant filter logic
+function filterCustomers(event) {
+    const searchTerm = event.target.value.toLowerCase().trim();
+    
+    const filtered = allCustomers.filter(customer => {
+        const nameMatch = customer.name ? customer.name.toLowerCase().includes(searchTerm) : false;
+        const vehicleMatch = customer.vno ? customer.vno.toLowerCase().includes(searchTerm) : false;
+        return nameMatch || vehicleMatch;
+    });
+
+    renderTable(filtered);
+}
+
+// DELETE action handler
+async function deleteCustomer(Id) {
+    if (confirm("Are you sure you want to delete this customer record?")) {
+        try {
+            // Call contextBridge backend script 
+            // Note: Verify if your preload script defines window.authAPI.deleteCustomer
+            const success = await window.authAPI.deleteCustomer(Id);
+            
+            // Refresh table locally if delete succeeded
+            alert("Customer deleted successfully!");
+            loadCustomers(); 
+        } catch (error) {
+            console.error("Delete Error:", error);
+            alert("Failed to delete customer.");
+        }
+    }
+}
+
+// EDIT action handler
+function editCustomer(Id) {
+    // Redirects to customer.html passing the ID via URL parameter
+    // Example layout setup: customer.html?id=2
+    window.location.href = `./customer.html?id=${Id}`;
+}
+
+function renderErrorRow() {
+    const tableBody = document.getElementById("tabledata");
+    if (tableBody) {
+        tableBody.innerHTML = `
+            <tr>
+                <td colspan="8" class="text-center">No Customer Held in this System</td>
+            </tr>
+        `;
+    }
+}
+</script>
+</body>
+</html>

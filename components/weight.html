@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Digital Scale Interface</title>
+<style>
+:root {
+--primary: #669bbc;
+--secondary: #28a745;
+--danger: #d62828;
+--display-bg: #000000;
+--weight-digit: #00ff41;
+}
+body {
+background-color: #fdf0d5;
+font-family: 'Segoe UI', sans-serif;
+margin: 0; padding: 10px; height: 100vh;
+display: flex; flex-direction: column;
+box-sizing: border-box; overflow: hidden;
+}
+.scale-display {
+background: var(--display-bg);
+color: var(--weight-digit);
+padding: 2vh; border-radius: 12px;
+text-align: center; margin-bottom: 10px;
+border: 4px solid #333; flex-shrink: 0;
+}
+.weight-value {
+font-size: clamp(40px, 12vh, 120px);
+font-family: 'Courier New', monospace;
+font-weight: bold;
+}
+.content-area {
+flex-grow: 1; display: flex;
+flex-direction: column; gap: 8px; min-height: 0;
+}
+select {
+width: 100%; padding: 12px;
+font-size: clamp(16px, 2.5vh, 24px);
+border-radius: 8px; border: 2px solid var(--primary);
+}
+.button-group { display: flex; gap: 10px; flex-shrink: 0; }
+.btn {
+border: none; border-radius: 8px; font-weight: bold;
+cursor: pointer; padding: 15px;
+font-size: clamp(14px, 2vh, 20px);
+}
+.btn-add { background: var(--secondary); color: white; flex: 2; }
+.btn-clear { background: #6c757d; color: white; flex: 1; }
+.cart-container {
+background: white; border-radius: 10px; padding: 10px;
+flex-grow: 1; display: flex; flex-direction: column;
+overflow: hidden; border: 1px solid #ddd;
+}
+.cart-list { list-style: none; padding: 0; margin: 0; overflow-y: auto; 
+flex-grow: 1; }
+.cart-item {
+display: flex; justify-content: space-between;
+padding: 8px 0; border-bottom: 1px solid #eee;
+font-size: clamp(14px, 2vh, 22px);
+}
+.grand-total-box {
+text-align: right; font-size: clamp(20px, 4vh, 32px);
+font-weight: bold; color: var(--danger); padding-top: 5px;
+}
+.btn-print { 
+background: var(--primary); color: white; width: 100%; 
+padding: 20px; font-size: clamp(18px, 3vh, 28px); margin-top: 5px;
+}
+</style>
+</head>
+<body>
+<div style="text-align:center; font-weight: bold; margin-bottom: 5px;">WEIGHING STATION (PKR)</div>
+<div class="scale-display">
+<span class="weight-value" id="weight-display">0.00</span>
+<span style="font-size: 20px; color: #666; margin-left: 10px;">KG</span>
+</div>
+<div class="content-area">
+<select id="item-dropdown">
+<option value="">-- Loading Products... --</option>
+</select>
+<div class="button-group">
+<button class="btn btn-add" id="add-to-cart">+ ADD TO LIST</button>
+<button class="btn btn-clear" id="clear-cart">CLEAR</button>
+</div>
+<div class="cart-container">
+<ul id="cart-list" class="cart-list"></ul>
+<div class="grand-total-box">
+TOTAL: <span id="grand-total">0.00</span> PKR
+</div>
+</div>
+<button class="btn btn-print" id="print-token">PRINT FINAL TOKEN</button>
+</div>
+<script>
+const dropdown = document.getElementById('item-dropdown');
+const weightDisplay = document.getElementById('weight-display');
+const cartListUI = document.getElementById('cart-list');
+const grandTotalUI = document.getElementById('grand-total');
+let products = [];
+let cart = [];
+
+window.onload = async () => {
+try {
+products = await window.authAPI.getWeightItems();
+dropdown.innerHTML = '<option value="">-- Touch to Select Product --</option>';
+if (!products || products.length === 0) {
+const opt = document.createElement('option');
+opt.textContent = "No Kg Items Found in DB";
+dropdown.appendChild(opt);
+return;
+}
+products.forEach(p => {
+const opt = document.createElement('option');
+opt.value = p.id;
+opt.textContent = `${p.name} (PKR ${p.price}/Kg)`;
+dropdown.appendChild(opt);
+});
+} catch (err) {
+console.error("Failed to load items:", err);
+}
+};
+
+window.authAPI.onSerialData((data) => {
+weightDisplay.innerText = data.trim();
+});
+
+document.getElementById('add-to-cart').onclick = () => {
+const selectedId = dropdown.value;
+const currentWeight = parseFloat(weightDisplay.innerText);
+if (!selectedId) return alert("Please select a product first!");
+if (isNaN(currentWeight) || currentWeight <= 0) return alert("No weight detected on scale!");
+const product = products.find(p => p.id == selectedId);
+const itemTotal = currentWeight * product.price;
+cart.push({
+id: product.id,
+name: product.name,
+weight: currentWeight,
+price: product.price,
+total: itemTotal
+});
+renderCart();
+dropdown.value = ""; 
+};
+
+function renderCart() {
+cartListUI.innerHTML = "";
+let runningTotal = 0;
+cart.forEach((item) => {
+runningTotal += item.total;
+const li = document.createElement('li');
+li.className = "cart-item";
+li.innerHTML = `<span>${item.name} (${item.weight}kg)</span><strong>${item.total.toFixed(2)}</strong>`;
+cartListUI.appendChild(li);
+});
+grandTotalUI.innerText = runningTotal.toFixed(2);
+}
+
+document.getElementById('clear-cart').onclick = () => {
+if (confirm("Clear current item list?")) {
+cart = [];
+renderCart();
+}
+};
+
+// Automated Silent Token Generation Triggers
+document.getElementById('print-token').onclick = async () => {
+if (cart.length === 0) return alert("List is empty!");
+const tokenData = {
+items: cart,
+grandTotal: grandTotalUI.innerText
+};
+const result = await window.authAPI.printWeightToken(tokenData);
+if (result.success) {
+alert(`TOKEN PRINTED SILENTLY!\nToken ID: ${result.tokenId}`);
+cart = [];
+renderCart();
+} else {
+alert("Error: Could not save or print token layout.");
+}
+};
+</script>
+</body>
+</html>

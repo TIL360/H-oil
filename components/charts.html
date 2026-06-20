@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>POS | Product Performance Analytics</title>
+    <link href="../assets/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --sidebar-bg: #102a43;
+            --success-green: #10b981;
+            --danger-red: #ef4444;
+            --bg-light: #f0f4f8;
+            --card-white: #ffffff;
+            --text-main: #1e293b;
+        }
+        body {
+            background-color: var(--bg-light);
+            color: var(--text-main);
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            padding: 30px;
+        }
+        .chart-card {
+            background: var(--card-white);
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+            margin-bottom: 25px;
+            border: 1px solid #e2e8f0;
+        }
+        .back-btn {
+            background-color: var(--sidebar-bg);
+            color: white;
+            border-radius: 8px;
+            padding: 8px 16px;
+            text-decoration: none;
+            display: inline-block;
+            font-weight: 500;
+        }
+        .back-btn:hover { color: white; opacity: 0.9; }
+        .table th {
+            background-color: #f8fafc;
+            color: #64748b;
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container-fluid">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h1 style="color: var(--sidebar-bg); font-weight: 800;">📊 Product Performance</h1>
+                <p class="text-muted m-0">Real-time inventory velocity sales tracking</p>
+            </div>
+            <a href="Dashboard.html" class="back-btn">⬅️ Back to Dashboard</a>
+        </div>
+
+        <div class="row">
+            <!-- Top Sellers List Box -->
+            <div class="col-md-6">
+                <div class="chart-card">
+                    <h4 class="mb-3" style="font-weight: 700; color: var(--success-green);">🔥 Top 5 Most Selling Products</h4>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle m-0">
+                            <thead>
+                                <tr>
+                                    <th>Barcode</th>
+                                    <th>Product Name</th>
+                                    <th>Unit Price</th>
+                                    <th class="text-end">Total Sold</th>
+                                </tr>
+                            </thead>
+                            <tbody id="topSellersTable">
+                                <!-- Data injected via JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Low Sellers List Box -->
+            <div class="col-md-6">
+                <div class="chart-card">
+                    <h4 class="mb-3" style="font-weight: 700; color: var(--danger-red);">⚠️ Top 5 Least Selling Products</h4>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle m-0">
+                            <thead>
+                                <tr>
+                                    <th>Barcode</th>
+                                    <th>Product Name</th>
+                                    <th>Unit Price</th>
+                                    <th class="text-end">Total Sold</th>
+                                </tr>
+                            </thead>
+                            <tbody id="lowSellersTable">
+                                <!-- Data injected via JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- No Chart.js script reference required here -->
+   <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+        let topSelling = [];
+        let lowSelling = [];
+
+        try {
+            // 🌟 Updated to call 'authAPI' to match your preload.js configuration exactly
+            const response = await window.authAPI.getProductAnalytics();
+            if (response && response.success) {
+                topSelling = response.topSelling || [];
+                lowSelling = response.lowSelling || [];
+            }
+        } catch (error) {
+            console.error("IPC query transmission failed:", error);
+        }
+
+        // Render Most Selling Products
+        const topTableBody = document.getElementById('topSellersTable');
+        if (topSelling.length === 0) {
+            topTableBody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-3">No sales items logged yet.</td></tr>';
+        } else {
+            topTableBody.innerHTML = topSelling.map(item => `
+                <tr>
+                    <td class="text-muted" style="font-size: 13px;">${item.barcode || 'N/A'}</td>
+                    <td><strong>${item.name}</strong></td>
+                    <td>Rs. ${parseFloat(item.price || 0).toFixed(2)}</td>
+                    <td class="text-end"><span class="badge bg-success px-2 py-1.5">${item.total_sold} units</span></td>
+                </tr>
+            `).join('');
+        }
+
+        // Render Least Selling Products
+        const lowTableBody = document.getElementById('lowSellersTable');
+        if (lowSelling.length === 0) {
+            lowTableBody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-3">No low performance records found.</td></tr>';
+        } else {
+            lowTableBody.innerHTML = lowSelling.map(item => `
+                <tr>
+                    <td class="text-muted" style="font-size: 13px;">${item.barcode || 'N/A'}</td>
+                    <td><strong>${item.name}</strong></td>
+                    <td>Rs. ${parseFloat(item.price || 0).toFixed(2)}</td>
+                    <td class="text-end"><span class="badge bg-danger text-white px-2 py-1.5">${item.total_sold} units</span></td>
+                </tr>
+            `).join('');
+        }
+    });
+</script>
+
+</body>
+</html>

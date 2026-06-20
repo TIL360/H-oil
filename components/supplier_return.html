@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Supplier Return | POS CORE</title>
+    
+      <Link href="../assets/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        :root { 
+            --primary: #2196F3; /* Purchase Page Blue */
+            --bg: #ffffff;      /* Changed to White per Purchase Page */
+            --dark-blue: #1a3c5a;
+            --light-gray: #f8f9fa;
+        }
+
+        body { 
+            font-family: 'Segoe UI', sans-serif; 
+            background-color: #f4f7f6; /* Subtle page contrast */
+            margin: 0; padding: 40px; 
+        }
+
+        .back-btn {
+            background: var(--dark-blue);
+            color: white;
+            padding: 8px 15px;
+            text-decoration: none;
+            border-radius: 4px;
+            font-size: 0.9rem;
+            display: inline-block;
+            margin-bottom: 25px;
+        }
+
+        .card { 
+            background: white; 
+            padding: 40px; 
+            border-radius: 8px; 
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05); 
+            max-width: 700px; 
+            margin: auto; 
+        }
+
+        h2 { color: #333; font-weight: 500; margin-top: 0; border-bottom: 1px solid #eee; padding-bottom: 15px; }
+
+        .form-group { margin-bottom: 20px; position: relative; }
+        label { display: block; margin-bottom: 8px; color: #666; font-size: 0.9rem; }
+
+        input { 
+            width: 100%; padding: 12px; border: 1px solid #ddd; 
+            border-radius: 4px; box-sizing: border-box; font-size: 1rem;
+        }
+
+        /* Search List Styling */
+        #searchResults {
+            position: absolute; width: 100%; background: white;
+            border: 1px solid #ccc; border-top: none; z-index: 1000;
+            max-height: 250px; overflow-y: auto; box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .search-item { padding: 12px; cursor: pointer; border-bottom: 1px solid #f0f0f0; }
+        .search-item.selected { background-color: #e3f2fd; border-left: 4px solid var(--primary); }
+        .search-item:hover { background-color: #f8f9fa; }
+
+        .product-display { 
+            background: var(--light-gray); padding: 15px; 
+            border-radius: 4px; margin: 20px 0; border: 1px solid #eee; 
+        }
+
+        .btn-process { 
+            width: 100%; padding: 15px; border: none; border-radius: 4px; 
+            background-color: var(--primary); color: white; 
+            font-size: 1rem; font-weight: bold; cursor: pointer;
+        }
+
+        .btn-process:hover { background-color: #1976D2; }
+    </style>
+</head>
+<body>
+
+<a href="dashboard.html" class="btn btn-primary">Back to Dashboard</a>
+
+<a href="supplierhistory.html" class="btn btn-success">History</a>
+
+<div class="card">
+    <h2>📦 Supplier Return (Outward)</h2>
+    
+    <div class="form-group">
+        <label>Search Product (Barcode or Name):</label>
+        <input type="text" id="searchInput" placeholder="Start typing or scan..." autocomplete="off">
+        <div id="searchResults"></div>
+    </div>
+
+    <div id="productDetails" style="display:none;">
+        <div class="product-display">
+            <strong>Selected:</strong> <span id="dispName"></span> | 
+            <strong>Available Stock:</strong> <span id="dispStock"></span>
+        </div>
+
+        <div class="form-group">
+            <label>Supplier Name:</label>
+            <input type="text" id="supplier" placeholder="Wholesaler Name">
+        </div>
+
+        <div class="form-group">
+            <label>Quantity to Return:</label>
+            <input type="number" id="qty" min="1" value="1">
+        </div>
+
+        <button class="btn-process" onclick="handleReturn()">Deduct Stock & Process Return</button>
+    </div>
+</div>
+
+<script>
+    const searchInput = document.getElementById('searchInput');
+    const resultsDiv = document.getElementById('searchResults');
+    let selectedIndex = -1;
+    let currentResults = [];
+    let currentProduct = null;
+
+    searchInput.addEventListener('input', async () => {
+        const query = searchInput.value;
+        if (query.length < 1) {
+            resultsDiv.innerHTML = '';
+            return;
+        }
+
+        // Search by both Name and Barcode using your API
+        const nameResults = await window.authAPI.searchProductsByName(query);
+        const barcodeResult = await window.authAPI.getProductByBarcode(query);
+        
+        currentResults = nameResults;
+        if (barcodeResult && !currentResults.find(p => p.id === barcodeResult.id)) {
+            currentResults.unshift(barcodeResult);
+        }
+
+        renderResults();
+    });
+
+    function renderResults() {
+        resultsDiv.innerHTML = '';
+        currentResults.forEach((p, index) => {
+            const div = document.createElement('div');
+            div.className = 'search-item' + (index === selectedIndex ? ' selected' : '');
+            div.innerHTML = `<strong>${p.name}</strong> <br> <small>Stock: ${p.stock} | Price: ${p.price}</small>`;
+            div.onclick = () => selectProduct(p);
+            resultsDiv.appendChild(div);
+        });
+    }
+
+    // Keyboard Navigation (Up, Down, Enter)
+    searchInput.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowDown') {
+            selectedIndex = Math.min(selectedIndex + 1, currentResults.length - 1);
+            renderResults();
+            e.preventDefault();
+        } else if (e.key === 'ArrowUp') {
+            selectedIndex = Math.max(selectedIndex - 1, 0);
+            renderResults();
+            e.preventDefault();
+        } else if (e.key === 'Enter') {
+            if (selectedIndex > -1) {
+                selectProduct(currentResults[selectedIndex]);
+            } else if (currentResults.length > 0) {
+                selectProduct(currentResults[0]);
+            }
+        }
+    });
+
+    function selectProduct(p) {
+        currentProduct = p;
+        document.getElementById('dispName').innerText = p.name;
+        document.getElementById('dispStock').innerText = p.stock;
+        document.getElementById('productDetails').style.display = 'block';
+        resultsDiv.innerHTML = '';
+        searchInput.value = p.name;
+        selectedIndex = -1;
+    }
+
+    async function handleReturn() {
+        const qty = parseInt(document.getElementById('qty').value);
+        const supplier = document.getElementById('supplier').value;
+
+        if (!supplier) return alert("Please enter supplier name");
+        if (qty > currentProduct.stock) return alert("Insufficient stock!");
+
+        const res = await window.authAPI.supplierReturn({
+            productId: currentProduct.id,
+            quantity: qty,
+            costPrice: currentProduct.cost_price,
+            supplier: supplier
+        });
+
+        if (res.success) {
+            alert("Return Processed!");
+            location.reload();
+        }
+    }
+</script>
+</body>
+</html>

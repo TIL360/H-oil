@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Customer Return History</title>
+    <style>
+        :root { --sidebar-dark: #2c3e50; --accent-orange: #e67e22; --bg-page: #f4f6f9; }
+        body { font-family: 'Segoe UI', sans-serif; padding: 20px; background: var(--bg-page); }
+        
+        .card { 
+            background: white; padding: 25px; border-radius: 8px; 
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1); max-width: 1100px; margin: auto; 
+        }
+
+        h2 { color: var(--sidebar-dark); margin-top: 0; }
+
+        .btn-back { 
+            background: #fff; border: 1px solid #ccc; padding: 8px 15px; 
+            border-radius: 4px; cursor: pointer; margin-bottom: 20px; 
+            display: inline-block; color: #333; text-decoration: none; font-size: 13px; 
+        }
+        .btn-back:hover { background: #f9f9f9; }
+
+        /* Search Bar */
+        .search-box { 
+            width: 100%; padding: 12px 15px; border: 1.5px solid #dee2e6; 
+            border-radius: 6px; font-size: 15px; box-sizing: border-box; margin-bottom: 20px;
+        }
+        .search-box:focus { outline: none; border-color: var(--accent-orange); }
+
+        /* Table Styling */
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { padding: 12px; border-bottom: 1px solid #eee; text-align: left; font-size: 14px; }
+        th { background: var(--sidebar-dark); color: white; text-transform: uppercase; font-size: 12px; letter-spacing: 0.5px; }
+        tr:hover { background-color: #f8f9fa; }
+        .refund-text { color: #e74c3c; font-weight: bold; }
+
+        /* Pagination Styling */
+        .pagination-nav { margin-top: 20px; display: flex; justify-content: center; gap: 10px; align-items: center; }
+        .btn-nav { background: white; border: 1px solid #ccc; padding: 5px 15px; border-radius: 4px; cursor: pointer; }
+        .btn-nav:disabled { cursor: not-allowed; opacity: 0.5; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <a href="dashboard.html" class="btn-back">Back to Dashboard</a>
+    <h2>🔄 Customer Return History</h2>
+
+    <!-- Search Bar -->
+    <input type="text" id="search" class="search-box" 
+           placeholder="Search by Bill ID or Product name..." onkeyup="filterTable()">
+
+    <table id="historyTable">
+        <thead>
+            <tr>
+                <th>Date</th>
+                <th>Bill #</th>
+                <th>Product</th>
+                <th>Qty Returned</th>
+                <th>Refund Amount</th>
+            </tr>
+        </thead>
+        <tbody id="historyBody">
+            <!-- Data populated by JS -->
+        </tbody>
+    </table>
+
+    <!-- Pagination Controls -->
+    <div id="paginationNav" class="pagination-nav"></div>
+</div>
+
+<script>
+    let returnData = [];      // Master list from DB
+    let filteredData = [];    // List after search is applied
+    let currentPage = 1;
+    const recordsPerPage = 10;
+
+    // 1. Initial Data Load
+    async function loadHistory() {
+        try {
+            // Using authAPI as per your original file
+            returnData = await window.authAPI.getReturnHistory();
+            filteredData = [...returnData]; 
+            renderTable();
+        } catch (err) {
+            console.error("Load Error:", err);
+            document.getElementById('historyBody').innerHTML = 
+                `<tr><td colspan="5" style="text-align:center; color:red;">Error loading records.</td></tr>`;
+        }
+    }
+
+    // 2. Render the Table Rows
+    function renderTable() {
+        const body = document.getElementById('historyBody');
+        
+        // Calculate pagination slice
+        const startIndex = (currentPage - 1) * recordsPerPage;
+        const endIndex = startIndex + recordsPerPage;
+        const pageData = filteredData.slice(startIndex, endIndex);
+
+        if (pageData.length === 0) {
+            body.innerHTML = `<tr><td colspan="5" style="text-align:center;">No return records found.</td></tr>`;
+            renderPagination(0);
+            return;
+        }
+
+        body.innerHTML = pageData.map(row => `
+            <tr>
+                <td>${new Date(row.return_date).toLocaleString()}</td>
+                <td style="font-weight: 600;">#${row.sale_id}</td>
+                <td>${row.product_name}</td>
+                <td>${row.quantity_returned}</td>
+                <td class="refund-text">Rs. ${parseFloat(row.refund_amount).toFixed(2)}</td>
+            </tr>
+        `).join('');
+
+        renderPagination(filteredData.length);
+    }
+
+    // 3. Integrated Search Logic
+    function filterTable() {
+        const query = document.getElementById("search").value.toLowerCase().trim();
+        
+        if (!query) {
+            filteredData = [...returnData];
+        } else {
+            filteredData = returnData.filter(row => 
+                row.sale_id.toString().includes(query) || 
+                row.product_name.toLowerCase().includes(query)
+            );
+        }
+
+        currentPage = 1; // Reset to first page when searching
+        renderTable();
+    }
+
+    // 4. Pagination Controls Logic
+    function renderPagination(total) {
+        const nav = document.getElementById('paginationNav');
+        const totalPages = Math.ceil(total / recordsPerPage);
+        
+        nav.innerHTML = `
+            <button class="btn-nav" ${currentPage === 1 ? 'disabled' : ''} 
+                    onclick="changePage(-1)">Previous</button>
+            <span>Page <strong>${currentPage}</strong> of ${totalPages || 1}</span>
+            <button class="btn-nav" ${currentPage === totalPages || totalPages === 0 ? 'disabled' : ''} 
+                    onclick="changePage(1)">Next</button>
+        `;
+    }
+
+    function changePage(step) {
+        currentPage += step;
+        renderTable();
+        window.scrollTo(0, 0); // Scroll to top of table
+    }
+
+    // Load data when page opens
+    document.addEventListener('DOMContentLoaded', loadHistory);
+</script>
+
+</body>
+</html>

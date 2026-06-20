@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline';">
+    <title>Inventory Management | POS CORE</title>
+    <style>
+        :root { 
+            --medical-blue: #102a43;
+            --teal-accent: #3ebd93;
+            --bg-light: #f0f4f8;
+            --white: #ffffff;
+            --danger: #ef4e4e;
+            --success: #2ecc71;
+            --text-dark: #243b53;
+            --sidebar-dark: #2c3e50;
+        }
+        body { 
+            font-family: 'Segoe UI', system-ui, sans-serif; 
+            background-color: var(--bg-light); 
+            margin: 0; padding: 25px; color: var(--text-dark);
+        }
+        .container { 
+            background: var(--white); padding: 25px; border-radius: 12px; 
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08); max-width: 1250px; margin: auto; 
+        }
+
+        /* Header & Toggle Buttons */
+        .header-nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .btn-toggle { 
+            padding: 10px 20px; border-radius: 6px; border: none; cursor: pointer; 
+            font-weight: bold; transition: 0.3s; background: #95a5a6; color: white;
+        }
+        .btn-toggle.active-mode { background: var(--success); }
+        .btn-toggle.inactive-mode { background: var(--danger); }
+        
+        /* Search Bar */
+        .search-box { 
+            width: 100%; padding: 12px; border: 1.5px solid #dee2e6; 
+            border-radius: 6px; font-size: 15px; margin-bottom: 20px; outline: none;
+        }
+        .search-box:focus { border-color: var(--teal-accent); }
+
+        /* Table Styling */
+        table { width: 100%; border-collapse: collapse; border-radius: 8px; overflow: hidden; }
+        th { background-color: var(--medical-blue); color: white; padding: 12px; text-align: left; font-size: 13px; text-transform: uppercase; }
+        td { padding: 12px; border-bottom: 1px solid #eee; font-size: 14px; }
+        tr:hover { background-color: #f9fbfd; }
+
+        /* Badges & Status */
+        .status-badge { padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; }
+        .badge-active { background: #d4edda; color: #155724; }
+        .badge-inactive { background: #f8d7da; color: #721c24; }
+        .low-stock { color: var(--danger); font-weight: 800; background: #fff5f5; padding: 4px 8px; border-radius: 4px; }
+
+        /* Pagination */
+        .pagination { margin-top: 20px; display: flex; justify-content: center; gap: 10px; align-items: center; }
+
+        /* Modal Styles */
+        .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); align-items: center; justify-content: center; }
+        .modal-content { background: var(--sidebar-dark); color: white; padding: 30px; border-radius: 8px; width: 450px; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; font-size: 11px; color: #bdc3c7; margin-bottom: 5px; }
+        .form-group input, .form-group select { width: 100%; padding: 10px; border-radius: 4px; border: 1px solid #455a64; background: #34495e; color: white; }
+        .btn-save { background: #e67e22; color: white; border: none; padding: 14px; width: 100%; border-radius: 4px; font-weight: bold; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header-nav">
+        <h2 style="margin: 0; color: var(--medical-blue);">📦 POS Stock Ledger</h2>
+        <div style="display: flex; gap: 10px;">
+            <button class="btn-toggle" style="background-color: #e7ad0b;" onclick="window.location.href='dashboard.html'">Dashboard</button>
+            <button id="statusToggleBtn" class="btn-toggle active-mode" onclick="toggleStatusFilter()">Showing: Active Items</button>
+        </div>
+    </div>
+
+    <input type="text" id="searchInput" class="search-box" placeholder="Search by name, category or ID..." onkeyup="filterTable()">
+
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Barcode</th>
+                <th>Product Name</th>
+                <th>Category</th>
+                <th>Cost Price</th>
+                <th>Retail Price</th>
+                <th>Stock</th>
+                <th>Status</th>
+                <th style="text-align: center;">Action</th>
+            </tr>
+        </thead>
+        <tbody id="inventoryBody">
+            <tr><td colspan="7" style="text-align:center; padding: 40px;">Loading inventory...</td></tr>
+        </tbody>
+    </table>
+
+    <div id="paginationNav" class="pagination"></div>
+</div>
+
+<!-- Edit Modal -->
+<div id="editModal" class="modal">
+    <div class="modal-content">
+        <h3>Update Product</h3>
+        <input type="hidden" id="editId">
+        <div class="form-group"><label>Product Name</label><input type="text" disabled id="editName"></div>
+        <div class="form-group"><label>Category</label><input type="text" disabled id="editCategory"></div>
+        <div style="display:flex; gap:10px;">
+            <div class="form-group"><label>Cost</label><input type="number" disabled id="editCost"></div>
+            <div class="form-group"><label>Price</label><input type="number" id="editPrice"></div>
+        </div>
+        <div style="display:flex; gap:10px;">
+            <div class="form-group"><label>Stock</label><input type="number" disabled id="editStock"></div>
+            <div class="form-group"><label>Min Level</label><input type="number" id="editMinLevel"></div>
+        </div>
+        <div class="form-group">
+            <label>Status</label>
+            <select id="editStatus">
+                <option value="Active">Active</option>
+                <option value="Inactive">Inactive</option>
+            </select>
+        </div>
+        <button class="btn-save" onclick="saveProduct()">Update Inventory</button>
+        <button onclick="closeModal()" style="background:none; border:none; color:white; width:100%; margin-top:10px; cursor:pointer;">Cancel</button>
+    </div>
+</div>
+
+<script>
+    let inventoryData = [];
+    let filteredData = [];
+    let currentPage = 1;
+    let currentStatusView = 'Active'; 
+    const recordsPerPage = 12;
+
+    async function loadInventory() {
+        try {
+            // Using your existing preload bridge
+            inventoryData = await window.authAPI.getAllProducts();
+            applyFilters();
+        } catch (err) {
+            document.getElementById('inventoryBody').innerHTML = '<tr><td colspan="7" style="text-align:center; color:red;">Failed to load database.</td></tr>';
+        }
+    }
+
+    function toggleStatusFilter() {
+        currentStatusView = (currentStatusView === 'Active') ? 'Inactive' : 'Active';
+        const btn = document.getElementById('statusToggleBtn');
+        btn.innerText = `Showing: ${currentStatusView} Items`;
+        btn.className = `btn-toggle ${currentStatusView === 'Active' ? 'active-mode' : 'inactive-mode'}`;
+        currentPage = 1;
+        applyFilters();
+    }
+
+    function applyFilters() {
+        const query = document.getElementById('searchInput').value.toLowerCase().trim();
+        
+        // 1. Filter by Status (Default to Active if status is missing)
+        let data = inventoryData.filter(p => (p.status || 'Active') === currentStatusView);
+
+        // 2. Filter by Search Query
+        if (query) {
+            data = data.filter(p =>
+                p.name.toLowerCase().includes(query) ||
+                p.category?.toLowerCase().includes(query) ||
+                p.id.toString() === query
+            );
+        }
+        filteredData = data;
+        renderTable();
+    }
+
+    function renderTable() {
+        const tbody = document.getElementById('inventoryBody');
+        const startIndex = (currentPage - 1) * recordsPerPage;
+        const pageData = filteredData.slice(startIndex, startIndex + recordsPerPage);
+
+        if (pageData.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding: 40px; font-style: italic; color: #829ab1;">No matching records found.</td></tr>';
+            renderPagination(0);
+            return;
+        }
+
+        tbody.innerHTML = pageData.map(p => {
+            const isLow = p.stock <= (p.min_stock_level || 0);
+            return `
+                <tr>
+                    <td>#${p.id}</td>
+                    <td>#${p.barcode}</td>
+                    <td style="font-weight:600;">${p.name}</td>
+                    <td>${p.category || 'N/A'}</td>
+                    <td>${p.cost_price || 'N/A'}</td>
+                    <td style="color: #27ae60; font-weight:bold;">Rs.${parseFloat(p.price).toFixed(2)}</td>
+                    <td><span class="${isLow ? 'low-stock' : ''}">${p.stock}</span></td>
+                    <td><span class="status-badge ${p.status === 'Inactive' ? 'badge-inactive' : 'badge-active'}">${p.status || 'Active'}</span></td>
+                    <td style="text-align: center;">
+                        <button class="btn-toggle" style="background:#34495e; padding: 5px 10px; font-size: 12px;" onclick="openModal(${p.id})">✏️ Edit</button>
+                    </td>
+                </tr>
+            `;
+        }).join('');
+        renderPagination(filteredData.length);
+    }
+
+    function renderPagination(total) {
+        const nav = document.getElementById('paginationNav');
+        const totalPages = Math.ceil(total / recordsPerPage);
+        nav.innerHTML = `
+            <button class="btn-toggle" ${currentPage === 1 ? 'disabled' : ''} onclick="changePage(-1)">Prev</button>
+            <span style="font-weight:bold;">Page ${currentPage} of ${totalPages || 1}</span>
+            <button class="btn-toggle" ${currentPage === totalPages || totalPages === 0 ? 'disabled' : ''} onclick="changePage(1)">Next</button>
+        `;
+    }
+
+    function changePage(step) {
+        currentPage += step;
+        renderTable();
+        window.scrollTo(0,0);
+    }
+
+    function filterTable() {
+        currentPage = 1;
+        applyFilters();
+    }
+
+    function openModal(id) {
+        const p = inventoryData.find(item => item.id === id);
+        document.getElementById('editId').value = p.id;
+        document.getElementById('editName').value = p.name;
+        document.getElementById('editCategory').value = p.category;
+        document.getElementById('editCost').value = p.cost_price || 0;
+        document.getElementById('editPrice').value = p.price;
+        document.getElementById('editStock').value = p.stock;
+        document.getElementById('editMinLevel').value = p.min_stock_level || 0;
+        document.getElementById('editStatus').value = p.status || 'Active';
+        document.getElementById('editModal').style.display = 'flex';
+    }
+
+    function closeModal() {
+        document.getElementById('editModal').style.display = 'none';
+    }
+
+    async function saveProduct() {
+        const data = {
+            id: parseInt(document.getElementById('editId').value),
+            name: document.getElementById('editName').value,
+            category: document.getElementById('editCategory').value,
+            cost_price: parseFloat(document.getElementById('editCost').value),
+            price: parseFloat(document.getElementById('editPrice').value),
+            stock: parseInt(document.getElementById('editStock').value),
+            min_stock_level: parseInt(document.getElementById('editMinLevel').value),
+            status: document.getElementById('editStatus').value
+        };
+
+        const res = await window.authAPI.updateProduct(data);
+        if (res.success) {
+            closeModal();
+            loadInventory();
+        } else {
+            alert("Update Failed: " + res.error);
+        }
+    }
+
+    window.onload = loadInventory;
+</script>
+</body>
+</html>

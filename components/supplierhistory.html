@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <Link href="../assets/css/bootstrap.min.css" rel="stylesheet">
+    <title>Document</title>
+</head>
+<body>
+    <a class="btn btn-primary ml-5 mt-5" href="./dashboard.html">Go to Dashboard</a>
+        <a class="btn btn-success ml-5 mt-5" href="./supplier_return.html">Supplier Return</a>
+    <div class="container">
+        <h3 class="text-center">Supplier History</h3>
+        <table class="table table-brodered table-striped">
+            <thead>
+                <th>ID</th>
+                <th>Supplier</th>
+                <th>Date</th>
+                <th>Product</th>
+                <th>Qty</th>
+                <th>Action</th>
+            </thead>
+            <tbody id="tabledata">
+<!-- data would be here -->
+
+            </tbody>
+
+        </table>
+
+    </div>
+    
+</body>
+<script>
+    document.addEventListener("DOMContentLoaded", loadhistory);
+
+    async function loadhistory() {
+
+try{
+const history = await window.authAPI.getSupHistory();
+console.log(history);
+const rows = history.map(data=>{
+return `
+<tr>
+    <td>${data.id}</td>
+    <td>${data.supplier}</td>
+    <td>${data.return_date}</td>
+    <td>${data.product_name}</td>
+    <td>${data.quantity_returned}</td>
+    <td><button class="btn btn-danger">Delete</button></td>
+    </tr>
+`
+}).join(``);
+document.getElementById("tabledata").innerHTML=rows;
+
+
+}catch{
+    document.getElementById("tabledata").innerHTML=`
+    <tr>
+        <td>No Data Found</td>
+        </tr>
+    `
+    return
+
+}
+
+        
+    }
+</script>
+</html>

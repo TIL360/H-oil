@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Token Management</title>
+<style>
+:root { --primary: #669bbc; --secondary: #28a745; --danger: #d62828; --bg: #fdf0d5; }
+body { background: var(--bg); font-family: 'Segoe UI', sans-serif; padding: 20px; margin: 0; }
+.container { background: white; padding: 30px; border-radius: 15px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); max-width: 1000px; margin: auto; }
+.header-section { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--primary); padding-bottom: 15px; margin-bottom: 25px; }
+.search-input { padding: 12px 20px; font-size: 16px; border: 2px solid #ddd; border-radius: 25px; outline: none; width: 300px; }
+.token-card { background: white; border: 2px solid var(--primary); border-radius: 12px; margin-bottom: 25px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+.card-header { background: var(--primary); color: white; padding: 12px 20px; display: flex; justify-content: space-between; font-weight: bold; }
+/* Upgraded layout grid columns to hold the action item column */
+.item-grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr 0.5fr; padding: 10px 20px; border-bottom: 1px solid #eee; align-items: center; }
+.grid-head { font-size: 11px; color: #888; text-transform: uppercase; font-weight: bold; border-bottom: 2px solid #f0f0f0; padding-bottom: 5px; }
+.card-footer { padding: 15px 20px; background: #f8f9fa; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #eee; }
+.grand-total { font-size: 24px; font-weight: bold; color: var(--danger); }
+.btn { padding: 12px 20px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; color: white; transition: opacity 0.2s; }
+.btn:hover { opacity: 0.9; }
+.btn-remove-single { color: var(--danger); background: none; border: none; font-size: 18px; font-weight: bold; cursor: pointer; padding: 5px; }
+.btn-remove-single:hover { color: #a51d1d; }
+</style>
+</head>
+<body>
+<a href="dashboard.html">Back</a>
+<div class="container">
+<div class="header-section">
+<h2>Active Scale Tokens</h2>
+<input type="text" id="searchInput" class="search-input" placeholder="Search Token ID..." onkeyup="filterTokens()">
+</div>
+<div id="tokens-container"></div>
+<div id="empty-state" style="text-align:center; display:none; padding:5px; color:#999;">No pending tokens found.</div>
+</div>
+<script>
+let rawData = [];
+const urlParams = new URLSearchParams(window.location.search);
+const loggedInUser = urlParams.get('user') || 'Admin'; 
+
+async function loadData() {
+const container = document.getElementById('tokens-container');
+const emptyState = document.getElementById('empty-state');
+const result = await window.authAPI.getTokenDetails(); 
+rawData = result || [];
+if (rawData.length === 0) {
+container.innerHTML = "";
+emptyState.style.display = "block";
+return;
+}
+emptyState.style.display = "none";
+renderCards(rawData);
+}
+
+function renderCards(data) {
+const container = document.getElementById('tokens-container');
+container.innerHTML = "";
+const grouped = data.reduce((acc, item) => {
+if (!acc[item.token_id]) {
+acc[item.token_id] = { id: item.token_id, date: item.created_at, items: [] };
+}
+acc[item.token_id].items.push(item);
+return acc;
+}, {});
+
+Object.values(grouped).forEach(token => {
+let total = 0;
+const itemsHtml = token.items.map(item => {
+const sub = item.qty * item.price;
+total += sub;
+return `
+<div class="item-grid">
+<div style="font-weight:600;">${item.product_name}</div>
+<div>${item.qty} Kg</div>
+<div>PKR ${item.price}</div>
+<div style="color:var(--primary); font-weight:bold;">PKR ${sub.toFixed(2)}</div>
+<div><button class="btn-remove-single" onclick="handleDeleteSingle(${item.id}, '${token.id}')" title="Remove Item">✖</button></div>
+</div>`;
+}).join('');
+
+container.innerHTML += `
+<div class="token-card">
+<div class="card-header">
+<span>TOKEN: ${token.id}</span>
+<span>${token.date}</span>
+</div>
+<div style="padding:10px 0;">
+<div class="item-grid grid-head">
+<span>Product</span>
+<span>Weight</span>
+<span>Rate/Kg</span>
+<span>Subtotal</span>
+<span>Action</span>
+</div>
+${itemsHtml}
+</div>
+<div class="card-footer">
+<div class="grand-total">TOTAL: PKR ${total.toFixed(2)}</div>
+<div style="display:flex; gap:10px;">
+<button class="btn" style="background:var(--danger)" onclick="handleDelete('${token.id}')">CANCEL ALL</button>
+<button class="btn" style="background:var(--secondary)" onclick="handlePayment('${token.id}')">PAYMENT RECEIVED</button>
+</div>
+</div>
+</div>`;
+});
+}
+
+async function handlePayment(tokenId) {
+if (!confirm(`Finalize payment for ${tokenId}?`)) return;
+const salePayload = { tokenId: tokenId, user: loggedInUser };
+const res = await window.authAPI.finalizeTokenSale(salePayload);
+if (res.success) { 
+alert("Paid Successfully!"); 
+loadData(); 
+} else {
+alert("Error processing payment.");
+}
+}
+
+async function handleDelete(tokenId) {
+if (!confirm(`Delete Token ${tokenId} and all its items?`)) return;
+const success = await window.authAPI.deleteScaleEntry(tokenId);
+if (success) loadData();
+}
+
+async function handleDeleteSingle(itemId, tokenId) {
+if (!confirm(`Remove this specific item from Token ${tokenId}?`)) return;
+const success = await window.authAPI.deleteSingleScaleItem(itemId);
+if (success) {
+alert("Item removed successfully.");
+loadData(); // Re-sync layouts
+} else {
+alert("Error: Could not remove item.");
+}
+}
+
+function filterTokens() {
+const query = document.getElementById('searchInput').value.toLowerCase();
+const filtered = rawData.filter(item =>
+item.token_id.toLowerCase().includes(query) ||
+item.product_name.toLowerCase().includes(query)
+);
+renderCards(filtered);
+}
+window.onload = loadData;
+</script>
+</body>
+</html>

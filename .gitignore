@@ -1,0 +1,6 @@
+node_modules/
+POS/
+assets/
+images/
+point_of_sale.db
+*.db

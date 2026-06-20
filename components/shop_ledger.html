@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link href="../assets/css/bootstrap.min.css" rel="stylesheet" />
+<title>Shop Accounting Ledger (Simplified)</title>
+<style>
+:root {
+  --bg-color: #f4f6f9;
+  --primary-color: #003049;
+  --secondary-color: #d62828;
+  --accent-color: #f77f00;
+  --success-color: #2a9d8f;
+  --card-bg: #ffffff;
+  --text-color: #2b2d42;
+  --border-color: #e5e5e5;
+}
+body {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background-color: var(--bg-color);
+  color: var(--text-color);
+  margin: 0;
+  padding: 20px;
+}
+.ledger-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  background-color: var(--card-bg);
+  border-radius: 12px;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+  padding: 24px;
+}
+.header-section {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 2px solid var(--bg-color);
+  padding-bottom: 15px;
+  margin-bottom: 20px;
+}
+h2 {
+  margin: 0;
+  color: var(--primary-color);
+  font-size: 24px;
+  font-weight: 700;
+}
+.control-group {
+  display: flex;
+  gap: 15px;
+  align-items: center;
+}
+select,
+input {
+  padding: 10px 14px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  font-size: 14px;
+  outline: none;
+}
+.summary-banner {
+  display: flex;
+  justify-content: space-between;
+  background-color: var(--primary-color);
+  color: white;
+  padding: 15px 25px;
+  border-radius: 8px;
+  margin-bottom: 25px;
+  font-size: 16px;
+  font-weight: 500;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.summary-banner span {
+  font-weight: 700;
+  color: #e9c46a;
+}
+.table-responsive {
+  overflow-x: auto;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 14px;
+}
+th {
+  background-color: var(--primary-color);
+  color: white;
+  padding: 14px;
+  font-weight: 600;
+}
+td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border-color);
+}
+tr:hover {
+  background-color: rgba(0, 48, 73, 0.02);
+}
+.badge {
+  padding: 5px 10px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: bold;
+  text-transform: uppercase;
+  display: inline-block;
+}
+.badge-sale { background-color: #d1e7dd; color: #0f5132; }
+.badge-buy { background-color: #cff4fc; color: #055160; }
+.badge-cr { background-color: #fff3cd; color: #664d03; }
+.badge-sr { background-color: #e8c5df; color: #6f2da8; }
+.badge-salary { background-color: #f8d7da; color: #842029; }
+.text-right { text-align: right; }
+.btn-back {
+  background-color: #6c757d;
+  color: white;
+  border: none;
+  padding: 10px 16px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.btn-back:hover { opacity: 0.9; }
+</style>
+</head>
+<body>
+<div class="ledger-container">
+  <!-- Header Section -->
+  <div class="header-section">
+    <h2>📊 Shop Accounting Ledger</h2>
+    <div class="control-group">
+      <button class="btn-back" onclick="window.history.back()">← Back</button>
+      <div class="date-filter-group" style="display: flex; align-items: center; gap: 10px;">
+        <label for="monthSelect" style="font-size: 14px; font-weight: 600;">Statement Period:</label>
+        <select id="monthSelect" onchange="generateShopLedger()">
+          <option value="0">January</option>
+          <option value="1">February</option>
+          <option value="2">March</option>
+          <option value="3">April</option>
+          <option value="4">May</option>
+          <option value="5" selected>June</option>
+          <option value="6">July</option>
+          <option value="7">August</option>
+          <option value="8">September</option>
+          <option value="9">October</option>
+          <option value="10">November</option>
+          <option value="11">December</option>
+        </select>
+        <select id="yearSelect" onchange="generateShopLedger()">
+          <option value="2025">2025</option>
+          <option value="2026" selected>2026</option>
+          <option value="2027">2027</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- Statement Overview Header Card -->
+  <div class="summary-banner">
+    <div>Total Sales: <span id="labelTotalSales">Rs. 0.00</span></div>
+    <div>Total Purchases: <span id="labelTotalPurchases">Rs. 0.00</span></div>
+    <div>Total Salaries: <span id="labelTotalSalaries">Rs. 0.00</span></div>
+  </div>
+
+  <!-- Statement Table -->
+  <div class="table-responsive">
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Activity Type</th>
+          <th>Description / Details</th>
+          <th class="text-right">Amount In (+)</th>
+          <th class="text-right">Amount Out (-)</th>
+        </tr>
+      </thead>
+      <tbody id="shopLedgerBody">
+        <tr>
+          <td colspan="5" class="text-center py-4 text-muted">Compiling financial transactions...</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  generateShopLedger();
+});
+
+// Main function to generate the ledger
+async function generateShopLedger() {
+  const selectedMonthIndex = parseInt(document.getElementById('monthSelect').value); // 0-11
+  const selectedYear = parseInt(document.getElementById('yearSelect').value);
+  const tbody = document.getElementById('shopLedgerBody');
+  tbody.innerHTML = '';
+
+  try {
+    const monthNames = [
+      "January", "February", "March", "April", "May", "June",
+      "July", "August", "September", "October", "November", "December"
+    ];
+    const selectedMonthStr = monthNames[selectedMonthIndex];
+
+    // Fetch datasets from the Electron APIs
+    const salesHistory = await window.authAPI.getAllSalesDetailed() || [];
+    const purchasesHistory = await window.authAPI.getAllPurchasesDetailed() || [];
+    const customerReturns = await window.authAPI.getReturnHistory() || [];
+    const supplierReturns = await window.authAPI.getSupHistory() || [];
+    const salariesHistory = await window.api.getSalaries(selectedMonthStr, selectedYear.toString()) || [];
+
+    let totalSales = 0;
+    let totalPurchases = 0;
+    let totalSalaries = 0;
+    let ledgerRows = [];
+
+    // Helper function to parse dates safely
+    function parseToValidDate(dateInput) {
+      if (!dateInput) return new Date();
+      if (dateInput instanceof Date) return dateInput;
+      let dateStr = dateInput.toString().replace(/\s+/g, ' ').trim();
+
+      if (dateStr.includes('-') && !dateStr.includes('T')) {
+        dateStr = dateStr.replace(' ', 'T');
+      }
+
+      let parsed = new Date(dateStr);
+      if (isNaN(parsed.getTime()) || dateStr.includes('/') || dateStr.includes(',')) {
+        try {
+          let [datePart, timePart] = dateStr.split(',');
+          if (datePart && timePart) {
+            let [d, m, y] = datePart.trim().split('/');
+            let upperTime = timePart.toUpperCase();
+            const isPM = upperTime.includes('PM');
+            const isAM = upperTime.includes('AM');
+            let cleanTime = timePart.replace(/(AM|PM)/i, '').trim();
+            let [hoursStr, minutesStr] = cleanTime.split(':');
+            let hours = parseInt(hoursStr) || 0;
+            const minutes = parseInt(minutesStr) || 0;
+            if (isPM && hours < 12) hours += 12;
+            if (isAM && hours === 12) hours = 0;
+            return new Date(`${y.trim()}-${m.padStart(2, '0')}-${d.padStart(2, '0')}T${String(hours).padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:00`);
+          }
+        } catch (e) { }
+      }
+      return parsed;
+    }
+
+    // Store total sale amounts per bill ID to handle returns
+    const saleAmountsByBillID = {};
+
+    // Process Sales
+           // Process Sales
+        salesHistory.forEach(sale => {
+            const date = parseToValidDate(sale.sale_date || sale.time);
+            if (date.getFullYear() === selectedYear && date.getMonth() === selectedMonthIndex) {
+                const baseAmount = parseFloat(sale.total || 0);
+                const refundAmount = parseFloat(sale.refund_amount || 0);
+                
+                // Combine remaining total and refund value to get original sale total (3900 + 3900 = 7800)
+                const amount = baseAmount + refundAmount;
+                totalSales += amount;
+
+                ledgerRows.push({
+                    timestamp: date.getTime(),
+                    dateStr: `${String(date.getDate()).padStart(2, '0')} ${monthNames[selectedMonthIndex]} ${selectedYear}`,
+                    badge: 'badge-sale',
+                    type: 'CUSTOMER SALE',
+                    desc: `Bill ID: ${sale.id || 'N/A'} | Client Invoice Payment Receipt (Total Amt: Rs. ${amount.toFixed(2)})`,
+                    in: `Rs. ${amount.toFixed(2)}`,
+                    out: '-'
+                });
+            }
+        });
+
+
+    // Process Purchases
+    purchasesHistory.forEach(p => {
+      const date = parseToValidDate(p.purchase_date);
+      if (date.getFullYear() === selectedYear && date.getMonth() === selectedMonthIndex) {
+        const qty = parseInt(p.quantity || 0);
+        if (qty > 0) {
+          const totalCost = qty * parseFloat(p.cost_price || 0);
+          totalPurchases += totalCost;
+          ledgerRows.push({
+            timestamp: date.getTime(),
+            dateStr: `${String(date.getDate()).padStart(2, '0')} ${monthNames[selectedMonthIndex]} ${selectedYear}`,
+            badge: 'badge-buy',
+            type: 'STOCK PROCUREMENT',
+            desc: `Bulk Purchase order: Qty ${qty} from ${p.supplier || 'Supplier'}`,
+            in: '-',
+            out: `Rs. ${totalCost.toFixed(2)}`
+          });
+        }
+      }
+    });
+
+    // Process Customer Returns (Refund Out)
+    customerReturns.forEach(cr => {
+      const date = parseToValidDate(cr.return_date);
+      if (date.getFullYear() === selectedYear && date.getMonth() === selectedMonthIndex) {
+        const amount = parseFloat(cr.refund_amount || 0);
+        totalSales -= amount; // Deduct from total sales
+        // Deduct return amount from the original sale's total in the mapping
+        if (cr.sale_id && saleAmountsByBillID[cr.sale_id] !== undefined) {
+          saleAmountsByBillID[cr.sale_id] -= amount;
+        }
+        // Show the refund as an outflow
+        ledgerRows.push({
+          timestamp: date.getTime(),
+          dateStr: `${String(date.getDate()).padStart(2, '0')} ${monthNames[selectedMonthIndex]} ${selectedYear}`,
+          badge: 'badge-cr',
+          type: 'CUSTOMER REFUND',
+          desc: `From Bill ID: ${cr.sale_id || 'N/A'} | Stock Return: ${cr.product_name || 'Items'} (Refund Paid)`,
+          in: '-',
+          out: `Rs. ${amount.toFixed(2)}`
+        });
+      }
+    });
+
+    // Process Supplier Returns (Recovery In)
+    supplierReturns.forEach(sr => {
+      const date = parseToValidDate(sr.return_date);
+      if (date.getFullYear() === selectedYear && date.getMonth() === selectedMonthIndex) {
+        const qty = parseInt(sr.quantity_returned || 0);
+        const costPrice = parseFloat(sr.cost_price || 0);
+        const recoveryAmount = qty * costPrice;
+        totalPurchases -= recoveryAmount; // Reduce purchases
+        ledgerRows.push({
+          timestamp: date.getTime(),
+          dateStr: `${String(date.getDate()).padStart(2, '0')} ${monthNames[selectedMonthIndex]} ${selectedYear}`,
+          badge: 'badge-sr',
+          type: 'SUPPLIER RECOVERY',
+          desc: `Procurement Return: ${sr.product_name || 'Items'} (Cash Recovered)`,
+          in: `Rs. ${recoveryAmount.toFixed(2)}`,
+          out: '-'
+        });
+      }
+    });
+
+    // Process Salaries
+    salariesHistory.forEach(sal => {
+      if (sal.status === 'Paid') {
+        const date = parseToValidDate(sal.return_date || sal.pay_date || sal.date || new Date());
+        const salaryAmt = parseFloat(sal.salary || 0);
+        totalSalaries += salaryAmt;
+        ledgerRows.push({
+          timestamp: date.getTime(),
+          dateStr: `${String(date.getDate()).padStart(2, '0')} ${monthNames[selectedMonthIndex]} ${selectedYear}`,
+          badge: 'badge-salary',
+          type: 'DISBURSED WAGES',
+          desc: `Paid Employee Wages to ${sal.name || 'Staff'} for period ${sal.salary_month || selectedMonthStr}-${sal.salary_year || selectedYear}`,
+          in: '-',
+          out: `Rs. ${salaryAmt.toFixed(2)}`
+        });
+      }
+    });
+
+    // Sort all transactions chronologically
+    ledgerRows.sort((a, b) => a.timestamp - b.timestamp);
+
+    // Render all rows
+    if (ledgerRows.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="5" class="text-center py-4 text-muted">No transactions recorded for this period.</td></tr>`;
+    } else {
+      ledgerRows.forEach(row => {
+        appendLedgerRow(row.dateStr, row.badge, row.type, row.desc, row.in, row.out);
+      });
+    }
+
+    // Update headers with totals
+    document.getElementById('labelTotalSales').textContent = `Rs. ${totalSales.toFixed(2)}`;
+    document.getElementById('labelTotalPurchases').textContent = `Rs. ${totalPurchases.toFixed(2)}`;
+    document.getElementById('labelTotalSalaries').textContent = `Rs. ${totalSalaries.toFixed(2)}`;
+
+  } catch (error) {
+    console.error("CRITICAL ledger execution crash:", error);
+    tbody.innerHTML = `<tr><td colspan="5" class="text-center text-danger fw-bold py-4">Error executing transactions. See system debug console.</td></tr>`;
+  }
+}
+
+// Helper function to append a row to the ledger table
+function appendLedgerRow(dateStr, badgeClass, type, desc, inAmount, outAmount) {
+  const tbody = document.getElementById('shopLedgerBody');
+  const row = document.createElement('tr');
+  row.innerHTML = `
+    <td><strong>${dateStr}</strong></td>
+    <td><span class="badge ${badgeClass}">${type}</span></td>
+    <td>${desc}</td>
+    <td class="text-right" style="color: ${inAmount !== '-' ? 'green' : 'inherit'}; font-weight: ${inAmount !== '-' ? 'bold' : 'normal'};">${inAmount}</td>
+    <td class="text-right" style="color: ${outAmount !== '-' ? 'red' : 'inherit'}; font-weight: ${outAmount !== '-' ? 'bold' : 'normal'};">${outAmount}</td>
+  `;
+  tbody.appendChild(row);
+}
+</script>
+
+
+</body>
+</html>

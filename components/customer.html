@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="../assets/css/bootstrap.min.css" rel="stylesheet">
+    <title>Customer Record</title>
+</head>
+<!-- Light-gray backdrop ensures the white form elements stand out -->
+<body class="bg-secondary bg-opacity-10 min-vh-100 d-flex flex-column">
+
+    <!-- Header Navigation -->
+    <nav class="navbar navbar-light bg-white border-bottom border-secondary border-opacity-25 px-4 py-3 shadow-sm">
+        <a href="./dashboard.html" class="btn btn-outline-dark btn-sm d-inline-flex align-items-center gap-2 rounded-2 fw-medium">
+            ← Back to Dashboard
+        </a>
+        <a href="./clist.html" class="btn btn-outline-dark btn-sm d-inline-flex align-items-center gap-2 rounded-2 fw-medium">
+            Customers List
+        </a>
+
+    </nav>
+
+    <!-- Main Workspace Container -->
+    <div class="container py-5 my-auto">
+    <div class="row justify-content-center">
+        <!-- Increased width slightly to comfortably fit two inputs side-by-side -->
+        <div class="col-12 col-md-10 col-lg-8 col-xl-7">
+            
+            <!-- White form card container with crisp dark headers -->
+            <div class="card border border-light-subtle shadow-lg rounded-4 bg-white overflow-hidden">
+                
+                <!-- Dark Header Banner for premium contrast -->
+                <div class="bg-dark px-2 py-2 text-center">
+                    <h3 class="text-white mb-0 fw-bold tracking-wide">Customer Record Portal</h3>
+                    <p class="text-white small mb-0 mt-1">Please fill in the paired information categories below</p>
+                </div>
+
+                <!-- Main Form Grid Layout -->
+                <form class="p-4 p-sm-5" id="userForm" autocomplete="off">
+                    
+                    <!-- CATEGORY 1: USER DATA -->
+                    <div class="mb-3">
+                        <div class="text-uppercase tracking-wider text-primary fw-bold small mb-2 border-bottom pb-2">
+                            1. Personal Profiles
+                        </div>
+                        
+                        <!-- First Row Pair: Name & Vehicle -->
+                        <div class="row g-4 mb-4">
+                            <div class="col-md-6">
+                                <div class="form-floating">
+                                    <input type="text" class="form-control border-secondary-subtle rounded-3 shadow-sm" id="name" placeholder="ABC">
+                                    <label for="name" class="fw-semibold text-secondary">Customer Name</label>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-floating">
+                                    <input type="text" class="form-control border-secondary-subtle rounded-3 shadow-sm" id="vno" placeholder="ABC-1234">
+                                    <label for="vno" class="fw-semibold text-secondary">Vehicle No</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Second Row Pair: Mobile & CNIC -->
+                        <div class="row g-4 mb-4">
+                            <div class="col-md-6">
+                                <div class="form-floating">
+                                    <input type="tel" class="form-control border-secondary-subtle rounded-3 shadow-sm" id="mobile" placeholder="03001234567">
+                                    <label for="mobile" class="fw-semibold text-secondary">Mobile Number</label>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-floating">
+                                    <input type="text" class="form-control border-secondary-subtle rounded-3 shadow-sm" id="cnic" placeholder="61101-1234567-1">
+                                    <label for="cnic" class="fw-semibold text-secondary">CNIC</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Third Row: Description Textarea Field -->
+                        <div class="row g-4">
+                            <div class="col-12">
+                                <div class="form-floating">
+                                    <!-- Changed input to textarea and set an explicit height for the floating layout -->
+                                    <textarea class="form-control border-secondary-subtle rounded-3 shadow-sm" id="description" placeholder="other detail for this customer" style="height: 100px; resize: none;"></textarea>
+                                    <label for="description" class="fw-semibold text-secondary">Description</label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- CATEGORY 2: LOG INFORMATION -->
+                    <div class="mb-5">
+                        <div class="text-uppercase tracking-wider text-primary fw-bold small mb-4 border-bottom pb-2">
+                            2. Reading & Schedules
+                        </div>
+
+                        <!-- Fourth Row Pair: Log Date & New Date -->
+                        <div class="row g-4 mb-2">
+                            <div class="col-md-6">
+                                <div class="form-floating">
+                                    <input type="date" class="form-control border-secondary-subtle rounded-3 shadow-sm" id="date">
+                                    <label for="date" class="fw-semibold text-secondary">Log Date</label>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-floating">
+                                    <input type="date" class="form-control border-secondary-subtle rounded-3 shadow-sm" id="nextdate">
+                                    <label for="nextdate" class="fw-semibold text-secondary">New Date</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Fifth Row Pair: Current Reading & Next Reading -->
+                        <div class="row g-4">
+                            <div class="col-md-6">
+                                <div class="form-floating">
+                                    <input type="number" class="form-control border-secondary-subtle rounded-3 shadow-sm" id="reading" placeholder="0000">
+                                    <label for="reading" class="fw-semibold text-secondary">Current Reading</label>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-floating">
+                                    <input type="number" class="form-control border-secondary-subtle rounded-3 shadow-sm" id="nextreading" placeholder="0000">
+                                    <label for="nextreading" class="fw-semibold text-secondary">Next Reading</label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Solid High-Contrast Submission Action -->
+                    <button type="submit" class="btn btn-dark w-100 py-3 rounded-3 fw-bold shadow-sm tracking-wide text-uppercase mt-2">
+                        Save Customer Record
+                    </button>
+
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+</body>
+<script>
+    document.getElementById('userForm').onsubmit = async (e) => {
+  e.preventDefault();
+    const userData = {
+    name: document.getElementById('name').value,
+    vno: document.getElementById('vno').value,
+    cnic: document.getElementById('cnic').value,
+    mobile: document.getElementById('mobile').value,
+    date: document.getElementById('date').value,
+    nextdate: document.getElementById('nextdate').value,
+    reading: document.getElementById('reading').value,
+    nextreading: document.getElementById('nextreading').value,
+    description: document.getElementById('description').value
+      };
+    
+    //submit
+    try {
+    const res = await window.authAPI.addCustomer(userData);
+    if (res.success) { 
+      alert("Customer Added Successfully!"); 
+      document.getElementById('userForm').reset(); 
+      loadUsers(); // Refresh our interface layout metrics instantly
+    } else {
+      alert("Error adding database record: " + res.error);
+    }
+  } catch (err) {
+    console.error("Form transmission crash:", err);
+  }
+
+    };
+</script>
+</html>
